@@ -1,3 +1,4 @@
+import { stayMode } from "@/lib/villaMode";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -79,7 +80,7 @@ export default function EditBookingPage() {
     return findConflicts(
       {
         villaId: form.villaId,
-        roomIds: villaForConflicts?.mode === "split" ? form.roomIds : [],
+        roomIds: villaForConflicts && stayMode(villaForConflicts, form.checkIn, form.checkOut) === "split" ? form.roomIds : [],
         checkIn: form.checkIn,
         checkOut: form.checkOut,
         ignoreBookingId: view.booking.id,
@@ -88,7 +89,7 @@ export default function EditBookingPage() {
     );
   }, [
     view, form.villaId, form.roomIds, form.checkIn, form.checkOut,
-    villaForConflicts?.mode, bookings,
+    villaForConflicts, bookings,
   ]);
 
   if (!view) {
@@ -131,7 +132,7 @@ export default function EditBookingPage() {
   }
 
   const villa = villas.find((v) => v.id === form.villaId);
-  const isSplit = villa?.mode === "split";
+  const isSplit = !!villa && stayMode(villa, form.checkIn, form.checkOut) === "split";
   const nights =
     form.checkIn && form.checkOut ? nightsBetween(form.checkIn, form.checkOut) : 0;
 
@@ -228,7 +229,7 @@ export default function EditBookingPage() {
                   <SelectContent>
                     {villas.map((v) => (
                       <SelectItem key={v.id} value={v.id}>
-                        {v.name} — {v.mode === "whole" ? "whole villa" : "split rooms"}
+                        {v.name} — {stayMode(v, form.checkIn, form.checkOut) === "whole" ? "whole villa" : "by room"}
                       </SelectItem>
                     ))}
                   </SelectContent>

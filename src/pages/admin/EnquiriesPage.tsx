@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, PageHeader, StatCard, StatusBadge } from "@/components/common";
 import { WaitlistBoard } from "@/components/admin/WaitlistBoard";
 import { useBookingViews, useWaitlist } from "@/hooks/useData";
-import { bookingSource } from "@/lib/status";
+import { bookingSource, bookingStatus } from "@/lib/status";
 import { formatDateRange, money, nightsBetween, relativeTime } from "@/lib/format";
 import { supabase } from "@/services/supabase/client";
 
@@ -18,16 +18,19 @@ import { supabase } from "@/services/supabase/client";
  * entry). They are different problems — one needs a price, the other needs a
  * cancellation — so they are kept apart rather than merged into one list.
  */
+const REQUEST_STATUSES = new Set(["inquiry", "pending_payment", "payment_uploaded", "payment_approved"]);
+
 export default function EnquiriesPage() {
-  const enquiries = useBookingViews().filter((v) => v.booking.status === "inquiry");
+  // Everything not yet confirmed lives here, never on the calendar.
+  const enquiries = useBookingViews().filter((v) => REQUEST_STATUSES.has(v.booking.status));
   const waiting = useWaitlist().filter((e) => e.status === "waiting");
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Sales"
-        title="Enquiries"
-        description="Every guest who has asked about a stay and is still waiting to hear back."
+        title="Booking requests"
+        description="Enquiries and unpaid bookings. They move to the calendar once confirmed."
         actions={
           <Button asChild size="sm">
             <Link to="/admin/bookings/new">
@@ -40,7 +43,7 @@ export default function EnquiriesPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Open enquiries"
+          label="Open requests"
           value={enquiries.length}
           icon={<MessageCircle className="size-4" />}
         />
@@ -96,6 +99,7 @@ export default function EnquiriesPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium text-ink">{customer?.name}</p>
                       <StatusBadge label={bookingSource[booking.source]} tone="uploaded" />
+                      <StatusBadge label={bookingStatus.get(booking.status).label} tone={bookingStatus.get(booking.status).tone} />
                     </div>
                     <p className="mt-0.5 text-sm text-stone-600">
                       {villa?.name} · {formatDateRange(booking.checkIn, booking.checkOut)} ·{" "}

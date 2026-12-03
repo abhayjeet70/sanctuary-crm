@@ -1,3 +1,4 @@
+import { SectionHelp } from "@/components/common/SectionHelp";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { PageLoading } from "@/components/common";
@@ -318,6 +319,7 @@ export function GuestShell() {
 
       <main className="mx-auto max-w-5xl">
         <Suspense fallback={<PageLoading />}>
+          <div className="px-5 pt-4 sm:px-8"><SectionHelp /></div>
           <Outlet />
         </Suspense>
       </main>

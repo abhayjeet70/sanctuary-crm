@@ -16,6 +16,7 @@ import { TaxManager } from "./TaxManager";
 import { DepartmentManager } from "./DepartmentManager";
 import { AccountSettings } from "./AccountSettings";
 import { ChannelsSettings } from "./ChannelsSettings";
+import { VillaModeSchedule } from "./VillaModeSchedule";
 import { useDemoData, useMockData, useSettings, useVillas } from "@/hooks/useData";
 import { useSession } from "@/services/session";
 import { money } from "@/lib/format";
@@ -97,6 +98,7 @@ export default function SettingsPage() {
           <TabsTrigger value="menu" className={TAB}>Menu</TabsTrigger>
           <TabsTrigger value="mealchoices" className={TAB}>Guest menu choices</TabsTrigger>
           <TabsTrigger value="villas" className={TAB}>Villas</TabsTrigger>
+          <TabsTrigger value="bookingmode" className={TAB}>Booking mode</TabsTrigger>
           <TabsTrigger value="channels" className={TAB}>Channels</TabsTrigger>
           <TabsTrigger value="account" className={TAB}>Account</TabsTrigger>
           <TabsTrigger value="demo" className={TAB}>
@@ -465,7 +467,7 @@ export default function SettingsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-ink">{villa.name}</p>
                     <p className="text-xs text-stone-600">
-                      {villa.mode === "whole" ? "Whole villa" : "Split into rooms"} ·{" "}
+                      {villa.mode === "whole" ? "Whole villa today" : "By room today"} ·{" "}
                       {villa.bedrooms} rooms · sleeps {villa.capacity} ·{" "}
                       {money(villa.baseRate)} base
                     </p>
@@ -482,6 +484,10 @@ export default function SettingsPage() {
           </section>
         </TabsContent>
         {/* ------------------------------------------------------- account */}
+        <TabsContent value="bookingmode" className="pt-5">
+          <VillaModeSchedule />
+        </TabsContent>
+
         <TabsContent value="channels" className="pt-5">
           <ChannelsSettings />
         </TabsContent>

@@ -3,15 +3,21 @@ import { Link, useNavigate } from "react-router-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, Rows3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { PageHeader, StatusBadge } from "@/components/common";
+import { PageHeader } from "@/components/common";
 import { useBookingViews, useMockData, useVillas } from "@/hooks/useData";
-import { addDays, datesOverlap, holdsInventory, toISODate } from "@/services/domain";
-import { bookingStatus, toneSolid } from "@/lib/status";
+import { addDays, datesOverlap, toISODate } from "@/services/domain";
+import { bookingStatus } from "@/lib/status";
 import { formatDateRange, money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { BookingView } from "@/hooks/useData";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const CONFIRMED = new Set(["confirmed", "checked_in", "in_house", "checked_out", "completed"]);
+/** One colour per villa, in villa order. */
+const VILLA_COLORS = ["bg-ink text-sand", "bg-clay text-white", "bg-forest text-sand", "bg-gold text-ink", "bg-stone-600 text-sand"];
+const villaColor = (villas: { id: string }[], id: string) =>
+  VILLA_COLORS[Math.max(0, villas.findIndex((v) => v.id === id)) % VILLA_COLORS.length];
 
 const monthLabel = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" });
 
@@ -49,7 +55,8 @@ export default function CalendarPage() {
   const [cursor, setCursor] = useState(() => new Date(`${today}T00:00:00`));
   const [mode, setMode] = useState<"month" | "timeline">("month");
 
-  const live = useMemo(() => views.filter((v) => holdsInventory(v.booking)), [views]);
+  // Confirmed stays only; unpaid ones live in Booking requests.
+  const live = useMemo(() => views.filter((v) => CONFIRMED.has(v.booking.status)), [views]);
   const cells = useMemo(() => monthGrid(cursor), [cursor]);
   const step = (months: number) =>
     setCursor((c) => new Date(c.getFullYear(), c.getMonth() + months, 1));
@@ -59,7 +66,7 @@ export default function CalendarPage() {
       <PageHeader
         eyebrow="Occupancy across all three villas"
         title="Master calendar"
-        description="A whole-villa hold blocks every room. A room hold blocks only that room — and the timeline shows both."
+        description="Confirmed stays only, coloured by villa. Unpaid bookings wait in Booking requests."
         actions={
           <div className="flex rounded-lg bg-white p-0.5 ring-1 ring-gold/20">
             <Button
@@ -104,20 +111,9 @@ export default function CalendarPage() {
         </Button>
 
         <ul className="ml-auto flex flex-wrap gap-1.5">
-          {(["pending", "uploaded", "confirmed", "inhouse", "cancelled"] as const).map((tone) => (
-            <li key={tone}>
-              <StatusBadge
-                tone={tone}
-                label={
-                  {
-                    pending: "Pending payment",
-                    uploaded: "Payment uploaded",
-                    confirmed: "Confirmed",
-                    inhouse: "In house",
-                    cancelled: "Released",
-                  }[tone]
-                }
-              />
+          {villas.map((v) => (
+            <li key={v.id} className={cn("rounded-md px-2 py-0.5 text-xs", villaColor(villas, v.id))}>
+              {v.name}
             </li>
           ))}
         </ul>
@@ -205,7 +201,7 @@ function MonthView({
                             to={`/admin/bookings/${view.booking.id}`}
                             className={cn(
                               "block truncate rounded px-1.5 py-0.5 text-[0.6875rem] transition-opacity hover:opacity-85",
-                              toneSolid[status.tone],
+                              villaColor(villas, view.booking.villaId),
                             )}
                           >
                             {view.villa?.name.replace("Villa ", "")} ·{" "}
@@ -303,8 +299,9 @@ function TimelineView({
             <div key={villa.id} className="border-b border-ink/8 last:border-b-0">
               {/* Villa row — whole-villa holds live here */}
               <Row
+                color={villaColor(villas, villa.id)}
                 label={villa.name}
-                sublabel={villa.mode === "whole" ? "Whole villa" : "Whole-villa holds"}
+                sublabel={villa.mode === "whole" ? "Whole villa today" : "Whole-villa holds"}
                 strong
                 daysInMonth={daysInMonth}
                 today={today}
@@ -315,7 +312,8 @@ function TimelineView({
 
               {/* Room rows — only meaningful in split mode, but a whole-villa
                   hold is echoed across all of them so the block is obvious. */}
-              {villa.mode === "split" &&
+              {/* Rooms always shown: the mode changes by weekday. */}
+              {
                 villa.rooms.map((room) => {
                   const roomBookings = villaBookings.filter(
                     (v) =>
@@ -324,6 +322,7 @@ function TimelineView({
                   return (
                     <Row
                       key={room.id}
+                      color={villaColor(villas, villa.id)}
                       label={room.name}
                       sublabel={`Sleeps ${room.capacity}`}
                       indented
@@ -344,6 +343,7 @@ function TimelineView({
 }
 
 function Row({
+  color,
   label,
   sublabel,
   strong,
@@ -363,6 +363,7 @@ function Row({
   days: string[];
   bars: BookingView[];
   bar: (view: BookingView) => { startIndex: number; span: number } | null;
+  color: string;
 }) {
   return (
     <div
@@ -404,7 +405,7 @@ function Row({
                 }}
                 className={cn(
                   "z-10 mx-0.5 flex items-center overflow-hidden rounded-md px-2 py-1 text-[0.6875rem] whitespace-nowrap transition-opacity hover:opacity-85",
-                  toneSolid[status.tone],
+                  color,
                   whole && "ring-1 ring-white/40 ring-inset",
                 )}
               >

@@ -19,7 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { supabase } from "@/services/supabase/client";
+import { APP_URL, supabase } from "@/services/supabase/client";
 import { useMockData, useSettings, type BookingView } from "@/hooks/useData";
 import { formatDate, money } from "@/lib/format";
 import type { Invoice } from "@/types";
@@ -41,7 +41,7 @@ export function SendInvoice({ view, invoice }: { view: BookingView; invoice: Inv
   const isDraft = invoice.status === "draft";
   // Guarded because the offline smoke harness renders this on the server.
   const portalUrl =
-    typeof window === "undefined" ? "/guest/invoice" : `${window.location.origin}/guest/invoice`;
+    typeof window === "undefined" ? "/guest/invoice" : `${APP_URL}/guest/invoice`;
 
   const message =
     `Dear ${customer?.name ?? "guest"},\n\n` +

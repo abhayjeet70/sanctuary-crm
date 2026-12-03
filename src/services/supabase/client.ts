@@ -58,3 +58,6 @@ export const VILLA_PHOTOS_BUCKET = "villa-photos";
 /** Private. Found items and guest reports; staff upload, and an owner may see
  *  the photograph of their own item and nothing else. */
 export const LOST_FOUND_BUCKET = "lost-found";
+
+/** Public CRM address used in links we email out (auth confirmations, resets, invoices). */
+export const APP_URL: string = import.meta.env.VITE_APP_URL || "https://crm.homesofsanctuary.com";

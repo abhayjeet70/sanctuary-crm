@@ -38,7 +38,10 @@ export interface Villa {
   gallery: string[];
   bedrooms: number;
   capacity: number;
+  /** Today's selling mode, derived from `modeSchedule`. */
   mode: VillaMode;
+  /** Mode per weekday, index 0 = Sunday. */
+  modeSchedule?: VillaMode[];
   status: VillaStatus;
   baseRate: number;
   weekendRate: number;

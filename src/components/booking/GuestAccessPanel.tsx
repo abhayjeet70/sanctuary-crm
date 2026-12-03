@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Check, Copy, KeyRound, Mail, MessageCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Eyebrow } from "@/components/common";
-import { supabase } from "@/services/supabase/client";
+import { APP_URL, supabase } from "@/services/supabase/client";
 
 interface InviteResult {
   email: string;
@@ -53,7 +53,7 @@ export function GuestAccessPanel({
         ...(bookingId ? { bookingId } : { customerId }),
         // Land on the password screen, not the dashboard: the link is the
         // only way in until they have chosen one.
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: `${APP_URL}/reset-password`,
         send,
       },
     });

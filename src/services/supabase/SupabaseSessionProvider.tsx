@@ -1,6 +1,6 @@
 import { emailProblem } from "@/lib/email";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { supabase } from "./client";
+import { APP_URL, supabase } from "./client";
 import { SessionContext } from "@/services/session";
 import type { MockSession, PermissionKey, Role } from "@/types";
 
@@ -133,9 +133,9 @@ export function SupabaseSessionProvider({ children }: { children: ReactNode }) {
       password,
       options: {
         data: { ...metadata, full_name: fullName.trim() },
-        // Back to this site's portal, not the project's default Site URL — a
-        // different origin has a different localStorage.
-        emailRedirectTo: `${window.location.origin}/guest`,
+        // Always the production CRM, never the preview host that served the signup —
+        // confirmation links must land on crm.homesofsanctuary.com.
+        emailRedirectTo: `${APP_URL}/login`,
       },
     });
 
@@ -161,7 +161,7 @@ export function SupabaseSessionProvider({ children }: { children: ReactNode }) {
     const problem = emailProblem(email);
     if (problem) return { error: problem };
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${APP_URL}/reset-password`,
     });
     return { error: error?.message ?? null };
   }, []);

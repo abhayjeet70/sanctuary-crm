@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
 
-  const siteUrl = Deno.env.get("SITE_URL") ?? "http://localhost:5173";
+  const siteUrl = Deno.env.get("SITE_URL") ?? "https://crm.homesofsanctuary.com";
   const redirectTo = body.redirectTo ?? `${siteUrl}/guest/dashboard`;
 
   // Has this guest an account already? listUsers is paged, so filter by email.
