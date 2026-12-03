@@ -1,3 +1,4 @@
+import { APP_URL } from "@/services/supabase/client";
 import { EmailInput } from "@/components/common/EmailInput";
 import { emailProblem } from "@/lib/email";
 import { useState } from "react";
@@ -527,7 +528,7 @@ function CredentialsDialog({
   const [copied, setCopied] = useState(false);
   if (!issued) return null;
 
-  const signIn = `${window.location.origin}/login`;
+  const signIn = `${APP_URL}/login`;
   const message =
     `Hello ${issued.name.split(" ")[0]} — you are on our stay at ${villaName ?? "Homes of Sanctuary"}.\n\n` +
     `Sign in to order food and ask for anything you need:\n${signIn}\n\n` +

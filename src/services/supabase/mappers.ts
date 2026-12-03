@@ -1,3 +1,4 @@
+import { modeOn } from "@/lib/villaMode";
 import type { CancellationQuote, Refund } from "@/types";
 /**
  * Row -> domain mappers.
@@ -63,7 +64,8 @@ export const toVilla = (row: unknown): Villa => {
     gallery: x.gallery ?? [],
     bedrooms: x.bedrooms,
     capacity: x.capacity,
-    mode: x.mode,
+    modeSchedule: x.mode_schedule ?? undefined,
+    mode: modeOn({ modeSchedule: x.mode_schedule ?? undefined }, new Date()),
     status: x.status,
     baseRate: x.base_rate,
     weekendRate: x.weekend_rate,

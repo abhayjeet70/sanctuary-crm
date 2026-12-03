@@ -969,6 +969,7 @@ export function SupabaseDataProvider({ children }: { children: ReactNode }) {
           if (patch.wifiNetwork !== undefined) columns.wifi_network = patch.wifiNetwork;
           if (patch.wifiPassword !== undefined) columns.wifi_password = patch.wifiPassword;
           if (patch.mode !== undefined) columns.mode = patch.mode;
+          if (patch.modeSchedule !== undefined) columns.mode_schedule = patch.modeSchedule;
           if (patch.name !== undefined) columns.name = patch.name;
           if (patch.capacity !== undefined) columns.capacity = patch.capacity;
           if (patch.amenities !== undefined) columns.amenities = patch.amenities;

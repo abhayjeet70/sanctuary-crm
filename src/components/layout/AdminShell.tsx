@@ -1,3 +1,4 @@
+import { SectionHelp } from "@/components/common/SectionHelp";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { PageLoading } from "@/components/common";
@@ -83,7 +84,7 @@ const NAV = [
   {
     label: "Sales",
     items: [
-      { to: "/admin/enquiries", label: "Enquiries", icon: MessageCircle },
+      { to: "/admin/enquiries", label: "Booking requests", icon: MessageCircle },
       { to: "/admin/waitlist", label: "Waiting list", icon: Hourglass },
       { to: "/admin/quotes", label: "Quotes", icon: FileText },
       { to: "/admin/followups", label: "Follow-ups", icon: PhoneCall },
@@ -454,6 +455,7 @@ export function AdminShell() {
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Suspense fallback={<PageLoading />}>
+            <SectionHelp />
             <Outlet />
           </Suspense>
         </main>

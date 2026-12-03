@@ -1,19 +1,12 @@
+import { WEEKDAYS, scheduleOf } from "@/lib/villaMode";
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Eye, EyeOff, ImagePlus, Pencil, Plus, Save, Wifi, X } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, ImagePlus, Pencil, Plus, Save, Wifi, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { ErrorState, Eyebrow, StatusBadge, Photo } from "@/components/common";
 import { RoomDialog } from "@/components/admin/RoomDialog";
 import { VillaCancellationPolicy } from "./VillaCancellationPolicy";
@@ -24,18 +17,17 @@ import { bookingsOnDate } from "@/services/domain";
 import { ACCEPTED_PHOTO_TYPES, uploadVillaPhoto } from "@/services/supabase/receipts";
 import { formatDateRange, money } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Room, VillaMode } from "@/types";
+import type { Room } from "@/types";
 
 export default function VillaDetailPage() {
   const { id } = useParams();
   const villa = useVilla(id);
   const bookings = useBookings();
   const customers = useCustomers();
-  const { setVillaMode, updateVilla, today } = useMockData();
+  const { updateVilla, today } = useMockData();
   const photoInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
-  const [pendingMode, setPendingMode] = useState<VillaMode | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [draft, setDraft] = useState<Record<string, string> | null>(null);
   // null = closed, "new" = adding, a Room = editing that one.
@@ -85,10 +77,6 @@ export default function VillaDetailPage() {
     setDraft(null);
     toast.success(`${villa.name} updated`);
   };
-
-  // Switching mode while rooms are held would strand those bookings, so the
-  // confirmation says exactly what is in the way.
-  const blockingBookings = live.length;
 
   return (
     <div className="space-y-6">
@@ -158,40 +146,24 @@ export default function VillaDetailPage() {
         {/* --------------------------------------------------- mode toggle */}
         <div className="border-t border-gold/15 p-6">
           <Eyebrow className="text-gold-700">Operating mode</Eyebrow>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {(["whole", "split"] as const).map((mode) => {
-              const active = villa.mode === mode;
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => !active && setPendingMode(mode)}
-                  aria-pressed={active}
-                  className={cn(
-                    "rounded-xl p-4 text-left transition-all",
-                    active
-                      ? "bg-gold/12 ring-2 ring-gold"
-                      : "bg-sand-200/60 ring-1 ring-transparent hover:bg-sand-300/60 hover:ring-gold/40",
-                  )}
-                >
-                  <span className="flex items-center gap-2">
-                    {active && <Check className="size-4 text-gold-700" aria-hidden />}
-                    <span className="font-medium text-ink">
-                      {mode === "whole" ? "Whole villa" : "Split into rooms"}
-                    </span>
-                  </span>
-                  <span className="mt-1.5 block text-sm text-stone-600">
-                    {mode === "whole"
-                      ? "One inventory unit. A booking holds all four bedrooms — this is what the website sells."
-                      : "Each bedroom is bookable on its own. Different guests can occupy different rooms."}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <ul className="mt-4 flex flex-wrap gap-2" aria-label="Weekly booking mode">
+            {WEEKDAYS.map((day, i) => (
+              <li
+                key={day}
+                className={cn(
+                  "w-20 rounded-lg px-2 py-2 text-center text-xs ring-1",
+                  scheduleOf(villa)[i] === "whole" ? "bg-ink text-sand ring-ink" : "bg-sand text-ink ring-stone/40",
+                )}
+              >
+                <span className="block font-medium">{day}</span>
+                <span className="block opacity-80">{scheduleOf(villa)[i] === "whole" ? "Whole villa" : "By room"}</span>
+              </li>
+            ))}
+          </ul>
           <p className="mt-3 text-xs text-stone-600">
-            Whichever mode is active, a whole-villa hold still blocks every room and a room
-            hold still blocks a whole-villa booking — the two can never overlap.
+            Change the days in{" "}
+            <Link to="/admin/settings" className="text-clay underline">Settings → Booking mode</Link>.
+            A whole-villa hold always blocks every room, so the two never overlap.
           </p>
         </div>
       </div>
@@ -466,46 +438,6 @@ export default function VillaDetailPage() {
         </aside>
       </div>
 
-      {/* -------------------------------------------------- mode confirmation */}
-      <Dialog open={pendingMode !== null} onOpenChange={(open) => !open && setPendingMode(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              Switch {villa.name} to{" "}
-              {pendingMode === "split" ? "split rooms" : "whole villa"}?
-            </DialogTitle>
-            <DialogDescription>
-              {pendingMode === "split"
-                ? "Each of the four bedrooms becomes bookable on its own. Existing whole-villa bookings keep holding all four rooms."
-                : "The villa becomes one inventory unit again. Existing room bookings keep their rooms until they end."}
-              {blockingBookings > 0 && (
-                <>
-                  {" "}
-                  There {blockingBookings === 1 ? "is" : "are"} currently {blockingBookings} live{" "}
-                  {blockingBookings === 1 ? "booking" : "bookings"} on this villa.
-                </>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPendingMode(null)}>
-              Leave it as it is
-            </Button>
-            <Button
-              onClick={() => {
-                if (!pendingMode) return;
-                setVillaMode(villa.id, pendingMode);
-                toast.success(
-                  `${villa.name} is now ${pendingMode === "split" ? "split into rooms" : "sold as a whole villa"}`,
-                );
-                setPendingMode(null);
-              }}
-            >
-              Switch mode
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {roomEdit && (
         <RoomDialog

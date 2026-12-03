@@ -1,3 +1,4 @@
+import { stayMode } from "@/lib/villaMode";
 import { emailProblem } from "@/lib/email";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -134,7 +135,7 @@ export default function NewBookingPage() {
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const villa = villas.find((v) => v.id === form.villaId);
-  const isSplit = villa?.mode === "split";
+  const isSplit = !!villa && stayMode(villa, form.checkIn, form.checkOut) === "split";
   const nights =
     form.checkIn && form.checkOut ? nightsBetween(form.checkIn, form.checkOut) : 0;
 
@@ -144,7 +145,7 @@ export default function NewBookingPage() {
     const next: Partial<Record<keyof FormState | "dates" | "conflict", string>> = {};
     if (!form.villaId) next.villaId = "Choose a villa.";
     if (isSplit && form.roomIds.length === 0)
-      next.roomIds = "This villa is in split mode — pick at least one room.";
+      next.roomIds = "These dates are sold by room — pick at least one room.";
     if (!form.checkIn) next.checkIn = "A check-in date is required.";
     if (!form.checkOut) next.checkOut = "A check-out date is required.";
     if (form.checkIn && form.checkOut && form.checkOut <= form.checkIn)
@@ -391,7 +392,7 @@ export default function NewBookingPage() {
                   <SelectContent>
                     {villas.map((v) => (
                       <SelectItem key={v.id} value={v.id}>
-                        {v.name} — {v.mode === "whole" ? "whole villa" : "split rooms"}
+                        {v.name} — {stayMode(v, form.checkIn, form.checkOut) === "whole" ? "whole villa" : "by room"}
                       </SelectItem>
                     ))}
                   </SelectContent>

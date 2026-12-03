@@ -1,3 +1,4 @@
+import { ExtraBedCard } from "@/components/guest/ExtraBedCard";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -428,6 +429,8 @@ export default function GuestDashboardPage() {
             </div>
           </div>
         </section>
+
+        {!concluded && <ExtraBedCard />}
 
         {/* ---------------------------------------------------- quick links */}
         <section>
